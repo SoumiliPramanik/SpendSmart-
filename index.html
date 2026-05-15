@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SpendSmart — Personal Finance Analyzer</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+
+  <!-- HERO / UPLOAD SECTION -->
+  <section class="hero" id="home">
+    <div class="hero-bg">
+      <div class="blob blob1"></div>
+      <div class="blob blob2"></div>
+      <div class="grid-overlay"></div>
+    </div>
+
+    <nav class="navbar">
+      <div class="logo">Spend<span>Smart</span></div>
+      <ul class="nav-links">
+        <li><a href="#home">Home</a></li>
+        <li><a href="#dashboard" id="navDashboard" style="display:none">Dashboard</a></li>
+        <li><a href="#about">About</a></li>
+      </ul>
+    </nav>
+
+    <div class="hero-content">
+      <h1>Know where your<br/><span class="gradient-text">money goes.</span></h1>
+      <p class="hero-sub">Upload your bank statement and get instant AI-powered insights — spending breakdowns, monthly trends, and personalized financial advice.</p>
+
+      <div class="upload-card" id="uploadCard">
+        <div class="upload-zone" id="dropZone">
+          <div class="upload-icon">📂</div>
+          <p class="upload-title">Drop your bank statement here</p>
+          <p class="upload-sub">Supports CSV or PDF · Your data never leaves your browser</p>
+          <input type="file" id="fileInput" accept=".csv,.pdf" hidden/>
+          <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Choose File</button>
+          <button class="btn-demo" onclick="loadDemoData()">Try with Demo Data</button>
+        </div>
+        <div class="upload-hint">
+          <span>🔒 100% private — processed locally in your browser</span>
+        </div>
+      </div>
+
+      <div class="loading-state" id="loadingState" style="display:none">
+        <div class="spinner"></div>
+        <p>Analyzing your finances...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD SECTION -->
+  <section class="dashboard" id="dashboard" style="display:none">
+    <div class="dash-header">
+      <div>
+        <h2>Your Financial Dashboard</h2>
+        <p id="dashSubtitle">Overview of your spending</p>
+      </div>
+      <button class="btn-reset" onclick="resetApp()">↑ Upload New File</button>
+    </div>
+
+    <!-- STAT CARDS -->
+    <div class="stats-grid">
+      <div class="stat-card accent-green">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Income</div>
+        <div class="stat-value" id="totalIncome">₹0</div>
+      </div>
+      <div class="stat-card accent-red">
+        <div class="stat-icon">💸</div>
+        <div class="stat-label">Total Expenses</div>
+        <div class="stat-value" id="totalExpenses">₹0</div>
+      </div>
+      <div class="stat-card accent-blue">
+        <div class="stat-icon">🏦</div>
+        <div class="stat-label">Net Savings</div>
+        <div class="stat-value" id="netSavings">₹0</div>
+      </div>
+      <div class="stat-card accent-yellow">
+        <div class="stat-icon">📊</div>
+        <div class="stat-label">Savings Rate</div>
+        <div class="stat-value" id="savingsRate">0%</div>
+      </div>
+    </div>
+
+    <!-- CHARTS ROW -->
+    <div class="charts-row">
+      <div class="chart-card wide">
+        <h3>Monthly Spending Trends</h3>
+        <canvas id="trendChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <h3>Category Breakdown</h3>
+        <canvas id="categoryChart"></canvas>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS + AI ADVICE -->
+    <div class="bottom-row">
+      <div class="transactions-card">
+        <div class="card-header">
+          <h3>Transactions</h3>
+          <input type="text" id="txSearch" placeholder="🔍 Search..." oninput="filterTransactions()" class="search-input"/>
+        </div>
+        <div class="table-wrap">
+          <table id="txTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Description</th>
+                <th>Category</th>
+                <th>Amount</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-header">
+          <span class="ai-badge">✨ AI</span>
+          <h3>Financial Advisor</h3>
+        </div>
+        <p class="ai-intro">Ask anything about your finances or get personalized advice.</p>
+        <div class="ai-chat" id="aiChat">
+          <div class="ai-msg bot">👋 Hi! I've analyzed your transactions. Ask me anything — like "Where am I overspending?" or "How can I save more?"</div>
+        </div>
+        <div class="ai-input-row">
+          <input type="text" id="aiInput" placeholder="Ask your AI advisor..." onkeydown="if(event.key==='Enter') sendAIMessage()"/>
+          <button onclick="sendAIMessage()" class="ai-send-btn">→</button>
+        </div>
+        <div class="quick-prompts">
+          <button onclick="askQuick('Where am I overspending?')">Where am I overspending?</button>
+          <button onclick="askQuick('Give me a savings plan')">Give me a savings plan</button>
+          <button onclick="askQuick('What are my top 3 expense categories?')">Top expense categories</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT SECTION -->
+  <section class="about-section" id="about">
+    <div class="about-inner">
+      <h2>About SpendSmart</h2>
+      <p>SpendSmart is a final year B.Tech CSIT project that helps individuals understand and improve their personal finances using data analytics and AI. Built with privacy-first principles — your data is never uploaded to any server.</p>
+      <div class="tech-stack">
+        <span>Python</span><span>Chart.js</span><span>Claude AI API</span><span>PapaParse</span><span>HTML/CSS/JS</span>
+      </div>
+    </div>
+  </section>
+
+  <script src="js/data.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
